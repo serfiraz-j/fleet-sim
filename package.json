@@ -6,18 +6,24 @@
   "scripts": {
     "sim": "tsx src/index.ts",
     "seed": "tsx src/seed-cli.ts",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "vitest run",
     "lint": "eslint src tests",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:watch": "vitest"
   },
-  "repository": { "type": "git", "url": "git+https://github.com/serfiraz-j/fleet-sim.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/serfiraz-j/fleet-sim.git"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "bugs": { "url": "https://github.com/serfiraz-j/fleet-sim/issues" },
+  "bugs": {
+    "url": "https://github.com/serfiraz-j/fleet-sim/issues"
+  },
   "homepage": "https://github.com/serfiraz-j/fleet-sim#readme",
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -27,7 +33,11 @@
     "prettier": "^3.9.10",
     "tsx": "^4.23.15",
     "typescript": "5.9.3",
-    "typescript-eslint": "^8.72.2"
+    "typescript-eslint": "^8.72.2",
+    "vitest": "3.2.4"
   },
-  "dependencies": { "dotenv": "^18.0.10", "mqtt": "^5.16.1" }
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "mqtt": "^5.16.1"
+  }
 }

@@ -17,5 +17,5 @@ Aşama 2 üzerine seed'li rastgele sayı üretici ve otomatik testler eklendi. `
 ## Tamamlanacaklar
 
 - Gerçek şemalar iletildiğinde temsilî profil payload ve eşiklerinin güncellenmesi.
-- Profil testleri mevcut Node.js test koşucusuna eklendi; Vitest'e henüz geçilmedi.
+- Unit testler Vitest ile çalışıyor; CI lint, typecheck ve Vitest kontrolünü yapıyor.
 - API deposunda geliştirme veritabanından ayrı entegrasyon test veritabanı ve CI.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import { seededRandom, deriveSeed } from '../src/random';
 import { simulationSeed, simulatorConfig } from '../src/config';
 import { TelemetryModel } from '../src/telemetry';
