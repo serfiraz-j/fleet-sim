@@ -1,98 +1,100 @@
 # Fleet Simulator
 
-MQTT üzerinden sanal cihaz telemetrisi üreten TypeScript projesi. Staj çalışması kapsamında geliştiriliyor.
+Node.js + TypeScript ile MQTT üzerinden sanal ventilatör filosu çalıştıran staj projesi. Aşama 2: çoklu cihaz, bağlantı durumu, batarya, kopma, alarm ve API'ye seed.
 
-## Kullanılan Teknolojiler
+## Gereksinimler
 
-- Node.js + TypeScript
-- MQTT.js
-- EMQX (Docker Compose)
-- ESLint + Prettier
+- Node.js 22+, npm
+- Docker + Docker Compose (EMQX için)
+- Seed işlemi için ayrıca çalışan [Device Management API](https://github.com/serfiraz-j/device-management-api)
 
 ## Kurulum
 
-Bağımlılıkları yükleyin:
-
 ```bash
 npm ci
-```
-
-`.env` dosyasını oluşturun:
-
-```env
-BROKER_URL=mqtt://127.0.0.1:1883
-INTERVAL_MS=1000
-```
-
-EMQX broker'ı başlatın:
-
-```bash
+cp .env.example .env
 docker compose up -d
 ```
 
-Simülatörü çalıştırın:
+EMQX Dashboard: http://127.0.0.1:18083 (WebSocket Client portu: 8083). MQTT: `127.0.0.1:1883`.
+
+## Simülatör
 
 ```bash
 npm run sim
+npm run sim -- --devices 50 --interval 1000
 ```
 
-Durdurmak için `Ctrl+C` kullanın.
+CLI argümanları verilmezse `.env` değerleri kullanılır. Her cihazın kendi MQTT istemcisi vardır; seri numaraları `SIM-0001`…`SIM-0050` olur. Başlangıç bağlantıları küçük gecikmelerle dağıtılır. Her 10 saniyede bir `toplam`, `online`, `mesaj`, `alarm`, `düşükPil` özeti yazılır. `Ctrl+C`/SIGTERM bütün cihazları düzgün kapatır.
 
-## Telemetri
+## .env değişkenleri
 
-Simülatör şu topic'e JSON mesajları yayınlar:
+| Değişken | Varsayılan / örnek | Anlamı |
+| --- | --- | --- |
+| `BROKER_URL` | `mqtt://127.0.0.1:1883` | MQTT broker |
+| `DEVICES` | `1` | CLI `--devices` verilmezse cihaz sayısı |
+| `INTERVAL_MS` | `1000` | CLI `--interval` verilmezse tick aralığı (ms) |
+| `DROP_PROBABILITY` | `0.0001` | Her bağlantılı cihaz/tick için rastgele kopma olasılığı (0–1) |
+| `ALARM_PROBABILITY` | `0.002` | Her cihaz/tick için yeni alarm olasılığı (0–1) |
+| `RECONNECT_MS` | `3000` | MQTT.js yeniden bağlanma deneme aralığı (ms) |
+| `BATTERY_DRAIN_PER_TICK` | `0.02` | Tick başına pil azalması (yüzde puanı) |
+| `REGISTRY_URL` | `http://127.0.0.1:3000` | Device Management API adresi |
 
-`sim/ventilator/SIM-0001/telemetry`
+### MQTT topic ve payload
 
-Örnek mesaj:
+- `sim/ventilator/{serialNumber}/telemetry` — QoS 0 JSON telemetri
+- `sim/ventilator/{serialNumber}/status` — QoS 1 retained `online`/`offline`
+
+Broker'a bağlanınca `online` retained yayımlanır. Beklenmedik bağlantı kopmasında EMQX cihazın LWT `offline` mesajını yayımlar. Normal kapatmada uygulama `offline` retained yayımlayıp sonra MQTT bağlantısını kapatır; normal kapanış LWT tetiklemez.
+
+Telemetri örneği:
 
 ```json
 {
   "serialNumber": "SIM-0001",
-  "ts": "2026-11-11T08:00:00.000Z",
-  "battery": 85,
-  "metrics": {
-    "pressure": 18.4,
-    "flow": 32.1,
-    "volume": 480,
-    "spo2": 97
-  }
+  "ts": "2026-11-12T08:00:00.000Z",
+  "battery": 84.98,
+  "metrics": { "pressure": 18.2, "flow": 32.3, "volume": 480.1, "spo2": 97.2 }
 }
 ```
 
-Sensör değerleri Random Walk yöntemiyle güncellenir.
+Batarya %20 altına indiğinde `lowBattery: true` eklenir; %0'da cihaz normal kapanır. Alarm oluşursa `alarm: { "type": "OUT_OF_RANGE", "metric": "pressure" }` eklenir, ilgili metrik normal aralık dışına çıkar ve birkaç tick sonra normale döner. Metrikler simülasyon amaçlı örnek değerlerdir; klinik kullanım için değildir. Sensör değerleri en fazla iki ondalık basamaktır.
 
-## Test ve Kod Kontrolü
+## API seed
+
+Önce Device Management API'nin kendi PostgreSQL'iyle çalıştığından emin olun. Sonra:
+
+```bash
+npm run seed -- --devices 50
+npm run seed -- --devices 50
+```
+
+`POST /devices` için `{ "name": "Simulated Ventilator SIM-0001", "serialNumber": "SIM-0001", "status": "ACTIVE" }` gönderilir. İlk çalıştırmada beklenen: `yeni=50 zatenKayıtlı=0 hata=0`. İkincide: `yeni=0 zatenKayıtlı=50 hata=0` (API veritabanı boş başlamışsa). `409` yalnız `DUPLICATE_SERIAL_NUMBER` hata koduyla birlikte mevcut kayıt sayılır. `400`, `500` ve bağlantı hataları raporlanır, hata varsa çıkış kodu 1 olur.
+
+## Kontroller
 
 ```bash
 npm run typecheck
 npm run lint
 npm run format:check
+npm test
 ```
 
-## Bağlantı Kesilmesi
+### Aşama 2 kabul / manuel entegrasyon
 
-EMQX'i durdurmak için:
+1. `npm run sim -- --devices 50 --interval 1000` ile 10 dakika çalıştırın ve 10 saniyelik özetleri kontrol edin.
+2. EMQX Dashboard'da 50 bağlı client olduğuna bakın. `sim/ventilator/+/status` topic'ine abone olun.
+3. Bir cihazın ağ bağlantısını ani keserek retained `offline` LWT mesajını gözlemleyin; yeniden bağlanınca `online` bekleyin. `DROP_PROBABILITY=1` testinde her tick kopma olabileceğinden telemetri sayısı azalacaktır.
+4. Seed komutunu iki kez çalıştırıp iki özet çıktısını saklayın.
+5. Gerçek EMQX ekran görüntülerini ve 10 dakikalık testi mentor PR'ına ekleyin. Bunlar yalnızca gerçek ortamda doğrulanabilir; bu README testlerin gerçekleştirildiğini iddia etmez.
 
-```bash
-docker compose stop emqx
-```
+## Mimari ve notlar
 
-Broker kapalıyken simülatör çalışmaya devam eder ancak telemetri yayınlamaz.
-
-Yeniden başlatmak için:
-
-```bash
-docker compose start emqx
-```
-
-Bağlantı geri geldiğinde MQTT.js otomatik olarak yeniden bağlanır ve telemetri yayını devam eder.
-
-## Dokümantasyon
-
-- `docs/adr/0001-typescript.md` — TypeScript tercihinin gerekçesi
-- `notes/asama-1.md` — MQTT ve TypeScript araştırma notları
-
-## Mevcut Kapsam
-
-Aşama 1 kapsamında tek sanal ventilatör simülasyonu tamamlandı. Sonraki aşamalarda çoklu cihaz ve filo yönetimi eklenecek.
+- `src/index.ts` — CLI başlangıç noktası
+- `src/config.ts` — env/CLI ve seri numarası doğrulaması
+- `src/fleet.ts` — cihazların açılması/kapanması ve özet
+- `src/device.ts` — MQTT, LWT ve bağlantı yaşam döngüsü
+- `src/telemetry.ts` — her cihazın sensör, batarya ve alarm durumu
+- `src/seed.ts`, `src/seed-cli.ts` — idempotent API kayıt işlemi
+- `notes/asama-1.md`, `notes/asama-2.md` — aşama araştırmaları
+- `docs/adr/0001-typescript.md` — TypeScript seçiminin gerekçesi
