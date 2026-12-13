@@ -9,7 +9,8 @@ test('same seed produces the same random sequence', () => {
   const b = seededRandom(42);
   const c = seededRandom(43);
   assert.deepEqual(Array.from({ length: 1000 }, () => a()), Array.from({ length: 1000 }, () => b()));
-  assert.notDeepEqual(Array.from({ length: 10 }, () => seededRandom(42)()), Array.from({ length: 10 }, () => c()));
+  const again = seededRandom(42);
+  assert.notDeepEqual(Array.from({ length: 10 }, () => again()), Array.from({ length: 10 }, () => c()));
 });
 
 test('device streams are independent and reproducible', () => {
