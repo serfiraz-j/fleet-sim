@@ -133,3 +133,5 @@ npm run seed -- --devices 50 --profile mixed
 2. `src/profiles/index.ts` dosyasında `profiles` kaydına tek satır ekle.
 
 `Device`, `Fleet` ve MQTT bağlantı kodlarında aileye özel `if` koşulu eklemek gerekmez. `--profile` yeni profil adını otomatik tanır. `mixed` bütün kayıtlı profiller arasında dengeli dağıtım yapar. Seed script'i mevcut API şeması gereği şimdilik `family` alanı göndermez; bu alan Aşama 4 migration'ından sonra eklenecek.
+
+Vitest testlerini çalıştırmak için `npm test`, izleyerek çalıştırmak için `npm run test:watch` kullanılır. `npm ci` için lockfile bu bağımlılıkla birlikte güncellendi.
