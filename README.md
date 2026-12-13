@@ -23,6 +23,7 @@ EMQX Dashboard: http://127.0.0.1:18083 (WebSocket Client portu: 8083). MQTT: `12
 ```bash
 npm run sim
 npm run sim -- --devices 50 --interval 1000
+npm run sim -- --devices 50 --interval 1000 --seed 42
 ```
 
 CLI argümanları verilmezse `.env` değerleri kullanılır. Her cihazın kendi MQTT istemcisi vardır; seri numaraları `SIM-0001`…`SIM-0050` olur. Başlangıç bağlantıları küçük gecikmelerle dağıtılır. Her 10 saniyede bir `toplam`, `online`, `mesaj`, `alarm`, `düşükPil` özeti yazılır. `Ctrl+C`/SIGTERM bütün cihazları düzgün kapatır.
@@ -33,6 +34,7 @@ CLI argümanları verilmezse `.env` değerleri kullanılır. Her cihazın kendi 
 | --- | --- | --- |
 | `BROKER_URL` | `mqtt://127.0.0.1:1883` | MQTT broker |
 | `DEVICES` | `1` | CLI `--devices` verilmezse cihaz sayısı |
+| `SEED` | rastgele | CLI `--seed` verilmezse kullanılan başlangıç tohumu |
 | `INTERVAL_MS` | `1000` | CLI `--interval` verilmezse tick aralığı (ms) |
 | `DROP_PROBABILITY` | `0.0001` | Her bağlantılı cihaz/tick için rastgele kopma olasılığı (0–1) |
 | `ALARM_PROBABILITY` | `0.002` | Her cihaz/tick için yeni alarm olasılığı (0–1) |
@@ -59,6 +61,12 @@ Telemetri örneği:
 ```
 
 Batarya %20 altına indiğinde `lowBattery: true` eklenir; %0'da cihaz normal kapanır. Alarm oluşursa `alarm: { "type": "OUT_OF_RANGE", "metric": "pressure" }` eklenir, ilgili metrik normal aralık dışına çıkar ve birkaç tick sonra normale döner. Metrikler simülasyon amaçlı örnek değerlerdir; klinik kullanım için değildir. Sensör değerleri en fazla iki ondalık basamaktır.
+
+## Tekrarlanabilir simülasyon
+
+`--seed 42` verildiğinde her cihazın ölçümlerinde ve bağlantı kopması/alarm kararlarında aynı rastgele sayı dizisi kullanılır. Her cihazın bağımsız bir üreteci vardır; bağlantıların kurulma sırası diziyi etkilemez. Zaman damgaları gerçek saati kullandığı için farklı çalıştırmalarda aynı değildir. Seed verilmezse yeni bir rastgele seed oluşturulur ve başlangıçta log'a yazılır.
+
+İki cihaz ailesinin gerçek MQTT topic, payload ve metrik aralıkları mentor tarafından bildirilmeden `container` veya `mixed` profilleri eklenmeyecek. İhtiyaç duyulan bilgiler `notes/sorular.md` dosyasında yer alır.
 
 ## API seed
 

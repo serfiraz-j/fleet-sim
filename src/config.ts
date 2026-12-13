@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto';
+
 export function cliValue(args: string[], flag: string): string | undefined {
   const position = args.indexOf(flag);
   if (position === -1) return undefined;
@@ -31,8 +33,20 @@ export function deviceCount(args: string[], env: NodeJS.ProcessEnv): number {
   return count;
 }
 
+export function simulationSeed(args: string[], env: NodeJS.ProcessEnv): number {
+  const raw = cliValue(args, '--seed') ?? env.SEED;
+  if (raw === undefined) return randomInt(0, 0x100000000);
+  if (!/^\d+$/.test(raw)) throw new Error('--seed 0 ile 4294967295 arasında tam sayı olmalı');
+  const seed = Number(raw);
+  if (!Number.isSafeInteger(seed) || seed > 0xffffffff) {
+    throw new Error('--seed 0 ile 4294967295 arasında tam sayı olmalı');
+  }
+  return seed;
+}
+
 export interface SimulatorConfig {
   devices: number;
+  seed: number;
   brokerUrl: string;
   intervalMs: number;
   reconnectMs: number;
@@ -54,6 +68,7 @@ export function simulatorConfig(args: string[], env: NodeJS.ProcessEnv): Simulat
 
   return {
     devices: deviceCount(args, env),
+    seed: simulationSeed(args, env),
     brokerUrl,
     intervalMs,
     reconnectMs,

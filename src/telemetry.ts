@@ -1,3 +1,5 @@
+import type { Random } from './random';
+
 export interface Metrics {
   pressure: number;
   flow: number;
@@ -40,7 +42,7 @@ export function randomWalk(
   step: number,
   min: number,
   max: number,
-  random: () => number = Math.random,
+  random: Random,
 ): number {
   const next = current + (random() * 2 - 1) * step;
   return round2(Math.max(min, Math.min(max, next)));
@@ -59,7 +61,7 @@ export class TelemetryModel {
     };
   }
 
-  tick(batteryDrain: number, alarmProbability: number, random: () => number = Math.random): void {
+  tick(batteryDrain: number, alarmProbability: number, random: Random): void {
     const telemetry = this.payload;
     telemetry.ts = new Date().toISOString();
     telemetry.battery = round2(Math.max(0, telemetry.battery - batteryDrain));

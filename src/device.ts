@@ -1,5 +1,6 @@
 import mqtt from 'mqtt';
 import { TelemetryModel } from './telemetry';
+import type { Random } from './random';
 
 export interface DeviceOptions {
   brokerUrl: string;
@@ -19,7 +20,7 @@ export class Device {
   private sentCount = 0;
   private readonly statusTopic: string;
 
-  constructor(readonly serialNumber: string, private readonly options: DeviceOptions) {
+  constructor(readonly serialNumber: string, private readonly options: DeviceOptions, private readonly random: Random) {
     this.model = new TelemetryModel(serialNumber);
     this.statusTopic = `sim/ventilator/${serialNumber}/status`;
   }
@@ -50,7 +51,7 @@ export class Device {
   }
 
   private tick(): void {
-    this.model.tick(this.options.batteryDrainPerTick, this.options.alarmProbability);
+    this.model.tick(this.options.batteryDrainPerTick, this.options.alarmProbability, this.random);
 
     if (this.model.payload.battery === 0) {
       console.log(`${this.serialNumber}: batarya bitti, cihaz kapatılıyor`);
@@ -61,7 +62,7 @@ export class Device {
     const client = this.client;
     if (!client?.connected || this.stopping) return;
 
-    if (Math.random() < this.options.dropProbability) {
+    if (this.random() < this.options.dropProbability) {
       // DISCONNECT göndermeden kopar; broker LWT mesajını yayınlasın.
       console.log(`${this.serialNumber}: beklenmedik bağlantı kesintisi simüle edildi`);
       client.stream.destroy();
