@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { validateProfile } from './profiles';
 
 export function cliValue(args: string[], flag: string): string | undefined {
   const position = args.indexOf(flag);
@@ -47,6 +48,7 @@ export function simulationSeed(args: string[], env: NodeJS.ProcessEnv): number {
 export interface SimulatorConfig {
   devices: number;
   seed: number;
+  profile: string;
   brokerUrl: string;
   intervalMs: number;
   reconnectMs: number;
@@ -69,6 +71,7 @@ export function simulatorConfig(args: string[], env: NodeJS.ProcessEnv): Simulat
   return {
     devices: deviceCount(args, env),
     seed: simulationSeed(args, env),
+    profile: validateProfile(cliValue(args, '--profile') ?? env.PROFILE ?? 'ventilator'),
     brokerUrl,
     intervalMs,
     reconnectMs,

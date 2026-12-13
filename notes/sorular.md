@@ -9,3 +9,7 @@ Profil geliştirmesine başlamadan önce aşağıdaki bilgilerin paylaşılması
 5. Her aile için batarya ve kapanış durumlarının gerçek payload'da nasıl temsil edildiği.
 
 Bu bilgiler gelmeden örnek şemaya bakarak üretim profili yazılmadı.
+
+## Geçici uygulama kararı
+
+Bu teslimde kullanım kolaylığı için gerçek şemalar beklenmeden örnek MQTT payload'ları ve örnek sıcaklık sınırlarıyla iki simülasyon profili eklendi. Gerçek cihazlarla birebir uyum iddiası yok. Gerçek entegrasyondan önce buradaki bilgilerin doğrulanması gerekir.

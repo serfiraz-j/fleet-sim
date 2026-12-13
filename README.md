@@ -106,3 +106,30 @@ npm test
 - `src/seed.ts`, `src/seed-cli.ts` — idempotent API kayıt işlemi
 - `notes/asama-1.md`, `notes/asama-2.md` — aşama araştırmaları
 - `docs/adr/0001-typescript.md` — TypeScript seçiminin gerekçesi
+
+## Aşama 3 — Cihaz profilleri
+
+Aynı program iki farklı **simülasyon profili** ile çalışabilir:
+
+```bash
+npm run sim -- --devices 50 --profile ventilator --seed 42
+npm run sim -- --devices 50 --profile container --seed 42
+npm run sim -- --devices 50 --profile mixed --seed 42
+npm run seed -- --devices 50 --profile mixed
+```
+
+`mixed` cihazları sırayla iki aileye dağıtır. Tek cihazın MQTT bağlantısı ve kapanış mantığı iki ailede de aynıdır; yalnızca profil sınıfı üretilen telemetriyi ve topic önekini belirler.
+
+| Profil | Telemetri topic'i | Ölçümler |
+| --- | --- | --- |
+| ventilator | `sim/ventilator/{serial}/telemetry` | pressure, flow, volume, spo2, battery |
+| container | `sim/container/{serial}/telemetry` | temperature, transportStatus, battery |
+
+**Önemli:** Bioguard sıcaklığı için bu aşamada `2–8 °C` gibi **örnek** değerler kullanıldı. Bunlar gerçek cihazın onaylanmış şeması veya alarm eşikleri değildir. Şema eşleşmesi için gerekli sorular `notes/sorular.md` dosyasındadır. İki cihaz ailesinin MQTT formatları şimdilik temsili tasarlanmıştır.
+
+### Yeni profil nasıl eklenir?
+
+1. `src/profiles/` içinde `DeviceProfile` sözleşmesini uygulayan yeni bir profil dosyası oluştur.
+2. `src/profiles/index.ts` dosyasında `profiles` kaydına tek satır ekle.
+
+`Device`, `Fleet` ve MQTT bağlantı kodlarında aileye özel `if` koşulu eklemek gerekmez. `--profile` yeni profil adını otomatik tanır. `mixed` bütün kayıtlı profiller arasında dengeli dağıtım yapar. Seed script'i mevcut API şeması gereği şimdilik `family` alanı göndermez; bu alan Aşama 4 migration'ından sonra eklenecek.

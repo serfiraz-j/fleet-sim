@@ -1,6 +1,6 @@
 import mqtt from 'mqtt';
-import { TelemetryModel } from './telemetry';
 import type { Random } from './random';
+import type { DeviceProfile, ProfileState } from './profiles/types';
 
 export interface DeviceOptions {
   brokerUrl: string;
@@ -12,7 +12,7 @@ export interface DeviceOptions {
 }
 
 export class Device {
-  private readonly model: TelemetryModel;
+  private readonly state: ProfileState;
   private client: mqtt.MqttClient | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
   private started = false;
@@ -20,9 +20,14 @@ export class Device {
   private sentCount = 0;
   private readonly statusTopic: string;
 
-  constructor(readonly serialNumber: string, private readonly options: DeviceOptions, private readonly random: Random) {
-    this.model = new TelemetryModel(serialNumber);
-    this.statusTopic = `sim/ventilator/${serialNumber}/status`;
+  constructor(
+    readonly serialNumber: string,
+    private readonly options: DeviceOptions,
+    private readonly random: Random,
+    private readonly profile: DeviceProfile,
+  ) {
+    this.state = profile.createInitialState(serialNumber);
+    this.statusTopic = `${profile.topicPrefix}/${serialNumber}/status`;
   }
 
   start(): void {
@@ -51,9 +56,14 @@ export class Device {
   }
 
   private tick(): void {
-    this.model.tick(this.options.batteryDrainPerTick, this.options.alarmProbability, this.random);
+    this.profile.updateState(
+      this.state,
+      this.options.batteryDrainPerTick,
+      this.options.alarmProbability,
+      this.random,
+    );
 
-    if (this.model.payload.battery === 0) {
+    if (this.state.battery === 0) {
       console.log(`${this.serialNumber}: batarya bitti, cihaz kapatılıyor`);
       void this.stop();
       return;
@@ -63,14 +73,13 @@ export class Device {
     if (!client?.connected || this.stopping) return;
 
     if (this.random() < this.options.dropProbability) {
-      // DISCONNECT göndermeden kopar; broker LWT mesajını yayınlasın.
       console.log(`${this.serialNumber}: beklenmedik bağlantı kesintisi simüle edildi`);
       client.stream.destroy();
       return;
     }
 
-    const topic = `sim/ventilator/${this.serialNumber}/telemetry`;
-    client.publish(topic, JSON.stringify(this.model.payload), { qos: 0 }, (error) => {
+    const topic = `${this.profile.topicPrefix}/${this.serialNumber}/telemetry`;
+    client.publish(topic, JSON.stringify(this.profile.toPayload(this.state)), { qos: 0 }, (error) => {
       if (error) console.error(`${this.serialNumber}: telemetri hatası:`, error.message);
       else this.sentCount += 1;
     });
@@ -85,11 +94,11 @@ export class Device {
   }
 
   get alarmActive(): boolean {
-    return this.model.alarmActive;
+    return this.state.alarmActive;
   }
 
   get lowBattery(): boolean {
-    return this.model.lowBattery;
+    return this.state.lowBattery;
   }
 
   async stop(): Promise<void> {
@@ -97,7 +106,6 @@ export class Device {
     this.stopping = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
-
     const client = this.client;
     if (!client) return;
 
@@ -110,13 +118,9 @@ export class Device {
         console.log(`${this.serialNumber} bağlantısı kapatıldı`);
         resolve();
       };
-      // Broker kapalıysa kapanışı bekletme.
-      const deadline = setTimeout(() => {
-        client.end(true, done);
-      }, 3000);
+      const deadline = setTimeout(() => client.end(true, done), 3000);
 
       if (client.connected) {
-        // Normal kapanışta offline mesajını kendimiz gönderiyoruz.
         client.publish(this.statusTopic, 'offline', { qos: 1, retain: true }, (error) => {
           if (finished) return;
           if (error) console.error(`${this.serialNumber}: offline durumu yayınlanamadı:`, error.message);

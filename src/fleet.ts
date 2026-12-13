@@ -1,5 +1,6 @@
 import { Device, type DeviceOptions } from './device';
 import { deriveSeed, seededRandom, type Random } from './random';
+import type { DeviceProfile } from './profiles/types';
 
 export class Fleet {
   private readonly devices: Device[] = [];
@@ -13,10 +14,10 @@ export class Fleet {
     this.startupRandom = seededRandom(deriveSeed(options.seed, 0));
   }
 
-  addDevice(serialNumber: string): void {
+  addDevice(serialNumber: string, profile: DeviceProfile): void {
     if (this.started) throw new Error('Filo başlatıldıktan sonra cihaz eklenemez');
     const random = seededRandom(deriveSeed(this.options.seed, this.devices.length + 1));
-    this.devices.push(new Device(serialNumber, this.options, random));
+    this.devices.push(new Device(serialNumber, this.options, random, profile));
   }
 
   start(): void {

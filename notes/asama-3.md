@@ -4,7 +4,7 @@
 
 Aşama 2 üzerine seed'li rastgele sayı üretici ve otomatik testler eklendi. `--seed 42` aynı tick sayısı için aynı sayısal sonuçları üretir; zaman damgaları gerçek zamanı kullanır.
 
-Gerçek cihaz profilleri beklemede. Mentorun gerçek payload şemaları, topic kuralları ve metrik aralıkları bu projede henüz bulunmuyor. Sorular `notes/sorular.md` içinde.
+İki simülasyon profili eklendi: ventilator ve container. Gerçek cihaz şemaları olmadığı için Bioguard sıcaklık sınırları ve topic yapıları temsilîdir. Onay gerektiren bilgiler `notes/sorular.md` dosyasında.
 
 ## Araştırma notları
 
@@ -16,6 +16,6 @@ Gerçek cihaz profilleri beklemede. Mentorun gerçek payload şemaları, topic k
 
 ## Tamamlanacaklar
 
-- Mentor verileri geldikten sonra `DeviceProfile`, ventilator/container profilleri, `--profile`, mixed modu ve profil destekli seed.
-- İstenen Vitest geçişi ve profil testleri.
+- Gerçek şemalar iletildiğinde temsilî profil payload ve eşiklerinin güncellenmesi.
+- Profil testleri mevcut Node.js test koşucusuna eklendi; Vitest'e henüz geçilmedi.
 - API deposunda geliştirme veritabanından ayrı entegrasyon test veritabanı ve CI.
