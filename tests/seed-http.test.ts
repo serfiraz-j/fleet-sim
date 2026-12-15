@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import test from 'node:test';
+import { test } from 'vitest';
 import { seedDevices } from '../src/seed';
 
 test('seed makes real HTTP POST requests and is idempotent', async () => {

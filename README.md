@@ -23,6 +23,7 @@ EMQX Dashboard: http://127.0.0.1:18083 (WebSocket Client portu: 8083). MQTT: `12
 ```bash
 npm run sim
 npm run sim -- --devices 50 --interval 1000
+npm run sim -- --devices 50 --interval 1000 --seed 42
 ```
 
 CLI argümanları verilmezse `.env` değerleri kullanılır. Her cihazın kendi MQTT istemcisi vardır; seri numaraları `SIM-0001`…`SIM-0050` olur. Başlangıç bağlantıları küçük gecikmelerle dağıtılır. Her 10 saniyede bir `toplam`, `online`, `mesaj`, `alarm`, `düşükPil` özeti yazılır. `Ctrl+C`/SIGTERM bütün cihazları düzgün kapatır.
@@ -33,6 +34,7 @@ CLI argümanları verilmezse `.env` değerleri kullanılır. Her cihazın kendi 
 | --- | --- | --- |
 | `BROKER_URL` | `mqtt://127.0.0.1:1883` | MQTT broker |
 | `DEVICES` | `1` | CLI `--devices` verilmezse cihaz sayısı |
+| `SEED` | rastgele | CLI `--seed` verilmezse kullanılan başlangıç tohumu |
 | `INTERVAL_MS` | `1000` | CLI `--interval` verilmezse tick aralığı (ms) |
 | `DROP_PROBABILITY` | `0.0001` | Her bağlantılı cihaz/tick için rastgele kopma olasılığı (0–1) |
 | `ALARM_PROBABILITY` | `0.002` | Her cihaz/tick için yeni alarm olasılığı (0–1) |
@@ -59,6 +61,12 @@ Telemetri örneği:
 ```
 
 Batarya %20 altına indiğinde `lowBattery: true` eklenir; %0'da cihaz normal kapanır. Alarm oluşursa `alarm: { "type": "OUT_OF_RANGE", "metric": "pressure" }` eklenir, ilgili metrik normal aralık dışına çıkar ve birkaç tick sonra normale döner. Metrikler simülasyon amaçlı örnek değerlerdir; klinik kullanım için değildir. Sensör değerleri en fazla iki ondalık basamaktır.
+
+## Tekrarlanabilir simülasyon
+
+`--seed 42` verildiğinde her cihazın ölçümlerinde ve bağlantı kopması/alarm kararlarında aynı rastgele sayı dizisi kullanılır. Her cihazın bağımsız bir üreteci vardır; bağlantıların kurulma sırası diziyi etkilemez. Zaman damgaları gerçek saati kullandığı için farklı çalıştırmalarda aynı değildir. Seed verilmezse yeni bir rastgele seed oluşturulur ve başlangıçta log'a yazılır.
+
+İki cihaz ailesinin gerçek MQTT topic, payload ve metrik aralıkları mentor tarafından bildirilmeden `container` veya `mixed` profilleri eklenmeyecek. İhtiyaç duyulan bilgiler `notes/sorular.md` dosyasında yer alır.
 
 ## API seed
 
@@ -98,3 +106,32 @@ npm test
 - `src/seed.ts`, `src/seed-cli.ts` — idempotent API kayıt işlemi
 - `notes/asama-1.md`, `notes/asama-2.md` — aşama araştırmaları
 - `docs/adr/0001-typescript.md` — TypeScript seçiminin gerekçesi
+
+## Aşama 3 — Cihaz profilleri
+
+Aynı program iki farklı **simülasyon profili** ile çalışabilir:
+
+```bash
+npm run sim -- --devices 50 --profile ventilator --seed 42
+npm run sim -- --devices 50 --profile container --seed 42
+npm run sim -- --devices 50 --profile mixed --seed 42
+npm run seed -- --devices 50 --profile mixed
+```
+
+`mixed` cihazları sırayla iki aileye dağıtır. Tek cihazın MQTT bağlantısı ve kapanış mantığı iki ailede de aynıdır; yalnızca profil sınıfı üretilen telemetriyi ve topic önekini belirler.
+
+| Profil | Telemetri topic'i | Ölçümler |
+| --- | --- | --- |
+| ventilator | `sim/ventilator/{serial}/telemetry` | pressure, flow, volume, spo2, battery |
+| container | `sim/container/{serial}/telemetry` | temperature, transportStatus, battery |
+
+**Önemli:** Bioguard sıcaklığı için bu aşamada `2–8 °C` gibi **örnek** değerler kullanıldı. Bunlar gerçek cihazın onaylanmış şeması veya alarm eşikleri değildir. Şema eşleşmesi için gerekli sorular `notes/sorular.md` dosyasındadır. İki cihaz ailesinin MQTT formatları şimdilik temsili tasarlanmıştır.
+
+### Yeni profil nasıl eklenir?
+
+1. `src/profiles/` içinde `DeviceProfile` sözleşmesini uygulayan yeni bir profil dosyası oluştur.
+2. `src/profiles/index.ts` dosyasında `profiles` kaydına tek satır ekle.
+
+`Device`, `Fleet` ve MQTT bağlantı kodlarında aileye özel `if` koşulu eklemek gerekmez. `--profile` yeni profil adını otomatik tanır. `mixed` bütün kayıtlı profiller arasında dengeli dağıtım yapar. Seed script'i mevcut API şeması gereği şimdilik `family` alanı göndermez; bu alan Aşama 4 migration'ından sonra eklenecek.
+
+Vitest testlerini çalıştırmak için `npm test`, izleyerek çalıştırmak için `npm run test:watch` kullanılır. `npm ci` için lockfile bu bağımlılıkla birlikte güncellendi.

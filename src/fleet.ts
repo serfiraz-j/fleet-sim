@@ -1,4 +1,6 @@
 import { Device, type DeviceOptions } from './device';
+import { deriveSeed, seededRandom, type Random } from './random';
+import type { DeviceProfile } from './profiles/types';
 
 export class Fleet {
   private readonly devices: Device[] = [];
@@ -6,12 +8,16 @@ export class Fleet {
   private summaryTimer: ReturnType<typeof setInterval> | undefined;
   private started = false;
   private stopping = false;
+  private readonly startupRandom: Random;
 
-  constructor(private readonly options: DeviceOptions) {}
+  constructor(private readonly options: DeviceOptions & { seed: number }) {
+    this.startupRandom = seededRandom(deriveSeed(options.seed, 0));
+  }
 
-  addDevice(serialNumber: string): void {
+  addDevice(serialNumber: string, profile: DeviceProfile): void {
     if (this.started) throw new Error('Filo başlatıldıktan sonra cihaz eklenemez');
-    this.devices.push(new Device(serialNumber, this.options));
+    const random = seededRandom(deriveSeed(this.options.seed, this.devices.length + 1));
+    this.devices.push(new Device(serialNumber, this.options, random, profile));
   }
 
   start(): void {
@@ -20,7 +26,7 @@ export class Fleet {
     console.log(`${this.devices.length} sanal cihaz başlatılıyor...`);
 
     for (const [index, device] of this.devices.entries()) {
-      const delayMs = index * 25 + Math.floor(Math.random() * 60);
+      const delayMs = index * 25 + Math.floor(this.startupRandom() * 60);
       const timer = setTimeout(() => {
         if (!this.stopping) device.start();
       }, delayMs);

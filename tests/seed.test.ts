@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import { seedDevices } from '../src/seed';
 
 const duplicate = { error: { code: 'DUPLICATE_SERIAL_NUMBER', statusCode: 409 } };

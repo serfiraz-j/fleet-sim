@@ -1,4 +1,5 @@
 import { serialNumber } from './config';
+import { profileFor } from './profiles';
 
 export interface SeedResult {
   created: number;
@@ -10,6 +11,7 @@ export async function seedDevices(
   count: number,
   registryUrl: string,
   fetchImpl: typeof fetch = fetch,
+  profileMode = 'ventilator',
 ): Promise<SeedResult> {
   const result: SeedResult = { created: 0, existing: 0, errors: 0 };
   const endpoint = `${registryUrl.replace(/\/+$/, '')}/devices`;
@@ -17,13 +19,15 @@ export async function seedDevices(
 
   async function worker(): Promise<void> {
     while (nextDevice <= count) {
-      const serial = serialNumber(nextDevice++);
+      const index = nextDevice++;
+      const serial = serialNumber(index);
+      const profile = profileFor(index, profileMode);
       try {
         const response = await fetchImpl(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            name: `Simulated Ventilator ${serial}`,
+            name: `Simulated ${profile.displayName} ${serial}`,
             serialNumber: serial,
             status: 'ACTIVE',
           }),
