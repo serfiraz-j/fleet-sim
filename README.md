@@ -1,6 +1,6 @@
 # Fleet Simulator
 
-Node.js + TypeScript ile MQTT üzerinden sanal ventilatör filosu çalıştıran staj projesi. Aşama 2: çoklu cihaz, bağlantı durumu, batarya, kopma, alarm ve API'ye seed.
+Node.js ve TypeScript ile sanal ventilatör ve konteyner filosu, MQTT telemetrisi ve canlı durum ekranı. Tam Docker kurulumu için Aşama 5 bölümüne bakın.
 
 ## Gereksinimler
 
@@ -13,7 +13,8 @@ Node.js + TypeScript ile MQTT üzerinden sanal ventilatör filosu çalıştıran
 ```bash
 npm ci
 cp .env.example .env
-docker compose up -d
+docker network inspect biosys-dev >/dev/null 2>&1 || docker network create biosys-dev
+docker compose up -d emqx redis
 ```
 
 EMQX Dashboard: http://127.0.0.1:18083 (WebSocket Client portu: 8083). MQTT: `127.0.0.1:1883`.
@@ -156,3 +157,46 @@ Fleet State, `services/fleet-state/index.ts` üzerinden ayrı Node.js process'i 
 API çağrıları cihaz başına en çok 30 saniyede bir yapılarak yoğun yazma engellenir. Kayıtsız cihazlar `registered=false` olarak işaretlenir, oluşturulmaz. API kapalıyken Redis güncellenmeye devam eder.
 
 **Aşama 4 API branch'i merge edilmeden seed ve Fleet State'i birlikte çalıştırmayın:** family alanı ile PATCH endpoint'i gerekir. `notes/asama-4.md` dosyasında örnek test komutları bulunur.
+
+## Aşama 5 · Filo ekranı
+
+İki depoyu aynı dizine klonla. Birleştirmeden önce API için feature/device-list,
+simülatör için feature/fleet-status dallarını kullan. Docker Compose v2 ile boş kurulum:
+
+```bash
+docker network inspect biosys-dev >/dev/null 2>&1 || docker network create biosys-dev
+cd device-management-api
+cp .env.example .env
+# .env içinde DB_PASSWORD için yerel bir parola belirle
+docker compose up -d --build --wait
+cd ../fleet-sim
+docker compose build
+docker compose run --rm --no-deps simulator node --import tsx src/seed-cli.ts --devices 50 --profile mixed
+docker compose up -d
+```
+
+[Durum ekranı](http://127.0.0.1:8080) beş saniyede bir GET /api/fleet çağırır.
+GET /api/fleet/summary aynı sayımları cihaz listesi olmadan verir.
+Simülatör → EMQX → Fleet State → Redis hattı bağlantı ve telemetriyi taşır.
+Fleet State, biosys-dev üzerinden http://api:3000 adresinden kayıt, isim ve
+yaşam döngüsünü alır. PostgreSQL yalnız API'nin kendi ağına bağlıdır.
+Compose varsayılan olarak 55 karma cihaz çalıştırır. FLEET_SIZE ile sayı,
+FLEET_PORT ile ana makinedeki HTTP portu değişir. İlk 50 seri seed edildiyse
+5 kayıtsız cihaz beklenir. Broker ve Redis yerel portları 1883 ve 6379'dur.
+
+Deneme için API dizininde `docker compose stop api` ile kayıt kesintisini,
+`docker compose start api` ile dönüşü izle. Fleet dizininde
+`docker compose stop simulator` sonrasında bağlantı rozetlerini kontrol et.
+Her iki dizinde `docker compose down` çalıştırmak kalıcı veriyi korur.
+
+Yerel geliştirmede yalnız EMQX ve Redis'i Compose ile başlat, ardından ayrı
+terminallerde npm run state ve npm run sim çalıştır. Fleet State için
+BROKER_URL, REDIS_URL, REGISTRY_URL ve FLEET_PORT değerleri .env üzerinden okunur.
+
+GET /api/fleet yanıtı devices, summary ve sources alanlarını içerir. Kaynaklardan
+yalnız biri çalışıyorsa 200 döner ve toplam erişilebilen cihazları sayar.
+İki kaynak da kapalıysa 503 döner. Redis'te kaydı olmayan kayıtlı cihaz offline
+sayılır. Alarm sayısı son telemetrisinde alarm bulunan online cihazları, düşük
+pil ise son pil uyarılarını kapsar. Son görülme ISO zaman damgasıdır.
+
+CI kabul testi Chrome kaydını fleet-demo adıyla Actions'a yükler.

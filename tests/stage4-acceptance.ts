@@ -76,8 +76,8 @@ async function main(): Promise<void> {
   }, 'API kapanışı');
 
   await sleep(2_000);
-  const partial = await (await fetch("http://127.0.0.1:8080/api/fleet")).json();
-  if (partial.sources.registry || partial.summary.unregistered !== null) throw new Error("Registry fallback");
+  const partial = await (await fetch('http://127.0.0.1:8080/api/fleet')).json();
+  if (partial.sources.registry || partial.summary.unregistered !== null) throw new Error('Registry fallback');
   const afterRedis = String((await redis.hgetall('device:SIM-0001')).lastSeen);
   assert.ok(Date.parse(afterRedis) > Date.parse(beforeRedis));
   assert.ok(isAlive(Number(readFileSync('/tmp/stage4-state.pid', 'utf8'))));
@@ -106,7 +106,6 @@ async function main(): Promise<void> {
   );
 
   console.log('Kabul testi: 55 cihaz / 5 kayıtsız / API kesinti-dönüş başarılı');
-
 }
 
 void main()

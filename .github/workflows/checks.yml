@@ -18,11 +18,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: |
-          npm run format
-          npx prettier --write services/fleet-state/public/* scripts/demo.cjs
-          git diff
-          git restore services tests scripts src
+      - run: npx prettier --check services/fleet-state/public/* scripts/demo.cjs
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
@@ -30,8 +26,8 @@ jobs:
 
 
   acceptance:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:18-alpine
@@ -136,7 +132,22 @@ jobs:
           name: fleet-demo
           path: /tmp/demo/*.webm
           if-no-files-found: error
-      - run: docker compose build
+      - name: Verify Redis outage and both Compose projects
+        run: |
+          docker compose stop redis
+          curl -fsS http://127.0.0.1:8080/api/fleet/summary | jq -e '.sources.redis == false and .online == null and .total == 50'
+          kill "$(cat /tmp/stage4-state.pid)" "$(cat /tmp/stage4-api-restarted.pid)"
+          docker compose down -v
+          docker compose -f "$RUNNER_TEMP/device-api/compose.yaml" up -d --build --wait
+          docker compose build
+          docker compose run --rm --no-deps simulator node --import tsx src/seed-cli.ts --devices 50 --profile mixed
+          docker compose up -d
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8080/api/fleet/summary | jq -e '.total == 55 and .unregistered == 5 and .online == 55'; then exit 0; fi
+            sleep 1
+          done
+          docker compose logs --tail 20 fleet-state simulator
+          exit 1
       - name: Service logs
         if: always()
         run: |
