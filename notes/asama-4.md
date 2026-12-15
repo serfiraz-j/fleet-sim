@@ -21,3 +21,7 @@ docker compose exec redis redis-cli HGETALL device:SIM-0055
 ```
 
 API `http://127.0.0.1:3000` adresinde açık olmalıdır. Simulator durdurulduktan 31 saniye sonra kayıtların bağlantı durumu offline olmalıdır. Gerçek EMQX/Redis/API ile uzun süreli manuel kanıt, otomatik unit testlerden ayrıdır.
+
+## Otomatik kabul testi
+
+Gerçek EMQX, Redis, PostgreSQL ve API ile 55 cihazlık kabul testi GitHub Actions'ta başarıyla çalıştı. Ayrıntılar `docs/stage4-test-report.md` dosyasında.

@@ -122,6 +122,13 @@ jobs:
       - name: Service logs
         if: always()
         run: |
+          echo '--- Redis: registered devices ---'
+          docker compose exec -T redis redis-cli SCARD devices || true
+          echo '--- Redis: first and last device ---'
+          docker compose exec -T redis redis-cli HGETALL device:SIM-0001 || true
+          docker compose exec -T redis redis-cli HGETALL device:SIM-0055 || true
+          echo '--- Unregistered device logs ---'
+          grep 'Kayıtsız cihaz:' /tmp/stage4-state.log || true
           tail -n 80 /tmp/stage4-state.log || true
           tail -n 30 /tmp/stage4-api.log || true
           tail -n 30 /tmp/stage4-api-restarted.log || true
