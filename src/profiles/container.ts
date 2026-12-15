@@ -90,7 +90,6 @@ export const containerProfile: DeviceProfile = {
   displayName: 'Container',
   topicPrefix: 'sim/container',
   createInitialState: (serialNumber) => new ContainerModel(serialNumber),
-  updateState: (state, drain, alarmChance, random) =>
-    asContainer(state).tick(drain, alarmChance, random),
+  updateState: (state, drain, alarmChance, random) => asContainer(state).tick(drain, alarmChance, random),
   toPayload: (state) => asContainer(state).payload,
 };

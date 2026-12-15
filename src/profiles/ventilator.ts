@@ -37,13 +37,7 @@ export function round2(value: number): number {
   return Number(value.toFixed(2));
 }
 
-export function randomWalk(
-  current: number,
-  step: number,
-  min: number,
-  max: number,
-  random: Random,
-): number {
+export function randomWalk(current: number, step: number, min: number, max: number, random: Random): number {
   const next = current + (random() * 2 - 1) * step;
   return round2(Math.max(min, Math.min(max, next)));
 }
@@ -82,9 +76,7 @@ export class TelemetryModel {
     for (const name of metricNames) {
       if (telemetry.alarm?.metric === name) continue;
       const range = normalRanges[name];
-      telemetry.metrics[name] = randomWalk(
-        telemetry.metrics[name], range.step, range.min, range.max, random,
-      );
+      telemetry.metrics[name] = randomWalk(telemetry.metrics[name], range.step, range.min, range.max, random);
     }
 
     if (!telemetry.alarm && !alarmEndedThisTick && random() < alarmProbability) {
@@ -120,7 +112,6 @@ export const ventilatorProfile: DeviceProfile = {
   displayName: 'Ventilator',
   topicPrefix: 'sim/ventilator',
   createInitialState: (serialNumber) => new TelemetryModel(serialNumber),
-  updateState: (state, drain, alarmChance, random) =>
-    asVentilator(state).tick(drain, alarmChance, random),
+  updateState: (state, drain, alarmChance, random) => asVentilator(state).tick(drain, alarmChance, random),
   toPayload: (state) => asVentilator(state).payload,
 };

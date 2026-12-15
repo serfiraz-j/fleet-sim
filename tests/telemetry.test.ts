@@ -13,7 +13,9 @@ test('serial numbers are deterministic and valid', () => {
 
 test('CLI overrides env and validates count, interval and chance', () => {
   const result = simulatorConfig(['--devices', '50', '--interval', '2000'], {
-    BROKER_URL: 'mqtt://localhost:1883', DEVICES: '3', INTERVAL_MS: '1000',
+    BROKER_URL: 'mqtt://localhost:1883',
+    DEVICES: '3',
+    INTERVAL_MS: '1000',
   });
   assert.equal(result.devices, 50);
   assert.equal(result.intervalMs, 2000);
@@ -25,7 +27,7 @@ test('CLI overrides env and validates count, interval and chance', () => {
 test('random walk stays in bounds with at most 2 decimals', () => {
   let current = 18.4;
   for (let i = 0; i < 1000; i++) {
-    current = randomWalk(current, 0.5, 10, 30, () => ((i % 17) / 17));
+    current = randomWalk(current, 0.5, 10, 30, () => (i % 17) / 17);
     assert.ok(current >= 10 && current <= 30);
     assert.equal(current, Number(current.toFixed(2)));
   }

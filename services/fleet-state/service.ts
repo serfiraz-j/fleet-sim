@@ -60,10 +60,7 @@ export class FleetStateService {
     }
   }
 
-  private async handleRegistry(
-    serial: string,
-    telemetry: { battery: number; lastSeen: string } | null,
-  ): Promise<void> {
+  private async handleRegistry(serial: string, telemetry: { battery: number; lastSeen: string } | null): Promise<void> {
     if (this.inFlight.has(serial)) return;
     this.inFlight.add(serial);
     try {

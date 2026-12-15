@@ -17,19 +17,23 @@ const ventilator = z.strictObject({
     volume: z.number(),
     spo2: z.number(),
   }),
-  alarm: z.strictObject({
-    type: z.literal('OUT_OF_RANGE'),
-    metric: z.enum(['pressure', 'flow', 'volume', 'spo2']),
-  }).optional(),
+  alarm: z
+    .strictObject({
+      type: z.literal('OUT_OF_RANGE'),
+      metric: z.enum(['pressure', 'flow', 'volume', 'spo2']),
+    })
+    .optional(),
 });
 const container = z.strictObject({
   ...common,
   temperature: z.number(),
   transportStatus: z.enum(['waiting', 'in_transit', 'delivered']),
-  alarm: z.strictObject({
-    type: z.literal('TEMPERATURE_OUT_OF_RANGE'),
-    metric: z.literal('temperature'),
-  }).optional(),
+  alarm: z
+    .strictObject({
+      type: z.literal('TEMPERATURE_OUT_OF_RANGE'),
+      metric: z.literal('temperature'),
+    })
+    .optional(),
 });
 
 export type Incoming =

@@ -33,20 +33,32 @@ async function main(): Promise<void> {
     });
   });
   client.on('error', (error) => console.error('MQTT hatası:', error.message));
-  client.on('message', (topic, payload) => { void service.handleMessage(topic, payload); });
+  client.on('message', (topic, payload) => {
+    void service.handleMessage(topic, payload);
+  });
 
-  const sweepTimer = setInterval(() => { void service.markOffline(); }, 1000);
+  const sweepTimer = setInterval(() => {
+    void service.markOffline();
+  }, 1000);
   let stopping = false;
   const stop = async () => {
     if (stopping) return;
     stopping = true;
     clearInterval(sweepTimer);
     await new Promise<void>((resolve) => client.end(true, () => resolve()));
-    try { await redis.quit(); } catch { redis.disconnect(); }
+    try {
+      await redis.quit();
+    } catch {
+      redis.disconnect();
+    }
     console.log('Fleet State kapatıldı');
   };
-  process.on('SIGINT', () => { void stop(); });
-  process.on('SIGTERM', () => { void stop(); });
+  process.on('SIGINT', () => {
+    void stop();
+  });
+  process.on('SIGTERM', () => {
+    void stop();
+  });
 }
 
 void main().catch((error: unknown) => {
