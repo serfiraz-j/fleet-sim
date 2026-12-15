@@ -56,12 +56,7 @@ export class Device {
   }
 
   private tick(): void {
-    this.profile.updateState(
-      this.state,
-      this.options.batteryDrainPerTick,
-      this.options.alarmProbability,
-      this.random,
-    );
+    this.profile.updateState(this.state, this.options.batteryDrainPerTick, this.options.alarmProbability, this.random);
 
     if (this.state.battery === 0) {
       console.log(`${this.serialNumber}: batarya bitti, cihaz kapatılıyor`);

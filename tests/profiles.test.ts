@@ -20,8 +20,10 @@ test('two families have different topics and payloads', () => {
 });
 
 test('mixed mode alternates families and invalid names are rejected', () => {
-  assert.deepEqual(Array.from({ length: 6 }, (_, i) => profileFor(i + 1, 'mixed').family),
-    ['ventilator', 'container', 'ventilator', 'container', 'ventilator', 'container']);
+  assert.deepEqual(
+    Array.from({ length: 6 }, (_, i) => profileFor(i + 1, 'mixed').family),
+    ['ventilator', 'container', 'ventilator', 'container', 'ventilator', 'container'],
+  );
   assert.throws(() => validateProfile('unknown'));
 });
 
@@ -73,7 +75,13 @@ test('mixed seed creates alternating labels', async () => {
   }) as typeof fetch;
   const result = await seedDevices(4, 'http://localhost:3000', fakeFetch, 'mixed');
   assert.deepEqual(result, { created: 4, existing: 0, errors: 0 });
-  assert.deepEqual(sent.map((item) => item.name),
-    ['Simulated Ventilator SIM-0001', 'Simulated Container SIM-0002',
-     'Simulated Ventilator SIM-0003', 'Simulated Container SIM-0004']);
+  assert.deepEqual(
+    sent.map((item) => item.name),
+    [
+      'Simulated Ventilator SIM-0001',
+      'Simulated Container SIM-0002',
+      'Simulated Ventilator SIM-0003',
+      'Simulated Container SIM-0004',
+    ],
+  );
 });

@@ -7,11 +7,12 @@
     "sim": "tsx src/index.ts",
     "seed": "tsx src/seed-cli.ts",
     "test": "vitest run",
-    "lint": "eslint src tests",
-    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "lint": "eslint src tests services",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"services/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"services/**/*.ts\"",
     "typecheck": "tsc --noEmit",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "state": "tsx services/fleet-state/index.ts"
   },
   "repository": {
     "type": "git",
@@ -38,6 +39,8 @@
   },
   "dependencies": {
     "dotenv": "^18.0.10",
-    "mqtt": "^5.16.1"
+    "mqtt": "^5.16.1",
+    "ioredis": "^5.4.2",
+    "zod": "^4.6.7"
   }
 }

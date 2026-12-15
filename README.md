@@ -135,3 +135,24 @@ npm run seed -- --devices 50 --profile mixed
 `Device`, `Fleet` ve MQTT bağlantı kodlarında aileye özel `if` koşulu eklemek gerekmez. `--profile` yeni profil adını otomatik tanır. `mixed` bütün kayıtlı profiller arasında dengeli dağıtım yapar. Seed script'i mevcut API şeması gereği şimdilik `family` alanı göndermez; bu alan Aşama 4 migration'ından sonra eklenecek.
 
 Vitest testlerini çalıştırmak için `npm test`, izleyerek çalıştırmak için `npm run test:watch` kullanılır. `npm ci` için lockfile bu bağımlılıkla birlikte güncellendi.
+
+## Aşama 4 — Fleet State
+
+Canlı bağlantı durumu Redis'te, kalıcı cihaz kayıt bilgileri Device Management API'nin PostgreSQL veritabanında tutulur.
+
+```bash
+npm ci
+docker compose up -d emqx redis
+npm run seed -- --devices 50 --profile mixed
+npm run state
+# Ayrı terminal:
+npm run sim -- --devices 55 --interval 1000 --profile mixed --seed 42
+```
+
+Fleet State, `services/fleet-state/index.ts` üzerinden ayrı Node.js process'i olarak çalışır. Redis: `REDIS_URL` (varsayılan `redis://127.0.0.1:6379`), `OFFLINE_AFTER_SECONDS=30`, `REGISTRY_SYNC_SECONDS=30`.
+
+İki cihaz ailesinin `sim/+/+/telemetry` ve `sim/+/+/status` topic'leri dinlenir. Geçersiz mesajlar atlanır. `device:{serial}` hash'inde `family, connection, battery, lastSeen, lowBattery, lastAlarm, registered, lifecycleStatus` alanları tutulur, seri numaraları `devices` set'indedir. `registry:id:{serial}` ile API ID'si saklanır. MQTT LWT gelmese bile 30 saniye veri alınmazsa bağlantı offline olur.
+
+API çağrıları cihaz başına en çok 30 saniyede bir yapılarak yoğun yazma engellenir. Kayıtsız cihazlar `registered=false` olarak işaretlenir, oluşturulmaz. API kapalıyken Redis güncellenmeye devam eder.
+
+**Aşama 4 API branch'i merge edilmeden seed ve Fleet State'i birlikte çalıştırmayın:** family alanı ile PATCH endpoint'i gerekir. `notes/asama-4.md` dosyasında örnek test komutları bulunur.
