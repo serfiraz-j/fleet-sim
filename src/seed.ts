@@ -30,6 +30,7 @@ export async function seedDevices(
             name: `Simulated ${profile.displayName} ${serial}`,
             serialNumber: serial,
             status: 'ACTIVE',
+            family: profile.family,
           }),
           signal: AbortSignal.timeout(5000),
         });
