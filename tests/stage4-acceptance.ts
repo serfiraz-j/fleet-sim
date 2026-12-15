@@ -87,6 +87,7 @@ async function main(): Promise<void> {
     stdio: ['ignore', log, log],
   });
   assert.ok(api.pid);
+  api.unref();
   writeFileSync('/tmp/stage4-api-restarted.pid', String(api.pid));
 
   await until(async () => {
