@@ -4,6 +4,10 @@ on:
     branches: [main, 'feature/**']
   pull_request:
 
+concurrency:
+  group: fleet-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -22,6 +26,7 @@ jobs:
 
   acceptance:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     services:
       postgres:
         image: postgres:18-alpine
