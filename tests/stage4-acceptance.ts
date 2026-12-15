@@ -25,7 +25,7 @@ async function getDevice(serial: string): Promise<Record<string, unknown> | null
   assert.equal(response.status, 200);
   const body: unknown = await response.json();
   assert.ok(Array.isArray(body));
-  return body.length === 0 ? null : body[0] as Record<string, unknown>;
+  return body.length === 0 ? null : (body[0] as Record<string, unknown>);
 }
 
 function isAlive(pid: number): boolean {
@@ -42,15 +42,16 @@ async function main(): Promise<void> {
     const serials = await redis.smembers('devices');
     if (serials.length !== 55) return false;
     const records = await Promise.all(serials.map((serial) => redis.hgetall(`device:${serial}`)));
-    return records.filter((record) => record.registered === 'true').length === 50 &&
-      records.filter((record) => record.registered === 'false').length === 5;
+    return (
+      records.filter((record) => record.registered === 'true').length === 50 &&
+      records.filter((record) => record.registered === 'false').length === 5
+    );
   }, '55 cihazdan 50 kayıtlı ve 5 kayıtsız');
 
   const serials = await redis.smembers('devices');
   assert.equal(serials.length, 55);
   const unknown = await Promise.all(
-    Array.from({ length: 5 }, (_, index) =>
-      redis.hgetall(`device:SIM-${String(index + 51).padStart(4, '0')}`)),
+    Array.from({ length: 5 }, (_, index) => redis.hgetall(`device:SIM-${String(index + 51).padStart(4, '0')}`)),
   );
   assert.ok(unknown.every((record) => record.registered === 'false'));
   const container = await getDevice('SIM-0002');
@@ -92,18 +93,26 @@ async function main(): Promise<void> {
     const response = await fetch(apiUrl + '/health');
     return response.status === 200;
   }, 'API yeniden açılması');
-  await until(async () => {
-    const device = await getDevice('SIM-0001');
-    return Date.parse(String(device?.lastSeen)) > Date.parse(beforeApi);
-  }, 'API yeniden açılınca PATCH', 30_000);
+  await until(
+    async () => {
+      const device = await getDevice('SIM-0001');
+      return Date.parse(String(device?.lastSeen)) > Date.parse(beforeApi);
+    },
+    'API yeniden açılınca PATCH',
+    30_000,
+  );
 
   const simPid = Number(readFileSync('/tmp/stage4-sim.pid', 'utf8'));
   process.kill(simPid, 'SIGTERM');
-  await until(async () => {
-    const keys = await redis.smembers('devices');
-    const records = await Promise.all(keys.map((serial) => redis.hgetall(`device:${serial}`)));
-    return records.length === 55 && records.every((record) => record.connection === 'offline');
-  }, '55 cihazın offline olması', 20_000);
+  await until(
+    async () => {
+      const keys = await redis.smembers('devices');
+      const records = await Promise.all(keys.map((serial) => redis.hgetall(`device:${serial}`)));
+      return records.length === 55 && records.every((record) => record.connection === 'offline');
+    },
+    '55 cihazın offline olması',
+    20_000,
+  );
 
   console.log('Kabul testi: 55 cihaz / 5 kayıtsız / API kesinti-dönüş / 55 offline: başarılı');
 }

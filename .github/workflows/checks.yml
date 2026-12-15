@@ -16,13 +16,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npx prettier --write tests/stage4-acceptance.ts
-      - name: Export formatted acceptance script
-        run: |
-          echo ACCEPT_B64_START
-          base64 -w0 tests/stage4-acceptance.ts
-          echo
-          echo ACCEPT_B64_END
       - run: npm run format:check
       - run: npm test
 
