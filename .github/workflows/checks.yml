@@ -18,6 +18,11 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: |
+          npm run format
+          npx prettier --write services/fleet-state/public/* scripts/demo.cjs
+          git diff
+          git restore services tests scripts src
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
@@ -66,6 +71,7 @@ jobs:
       - run: npm ci
       - name: Start MQTT and Redis
         run: |
+          docker network create biosys-dev
           docker compose up -d emqx redis
           for i in $(seq 1 60); do
             if (echo > /dev/tcp/127.0.0.1/1883) >/dev/null 2>&1; then break; fi
@@ -74,8 +80,8 @@ jobs:
           docker compose ps
       - name: Prepare registry API
         run: |
-          if git ls-remote --exit-code --heads https://github.com/serfiraz-j/device-management-api.git feature/fleet-state-api >/dev/null; then
-            git clone --quiet --depth 1 --branch feature/fleet-state-api https://github.com/serfiraz-j/device-management-api.git "$RUNNER_TEMP/device-api"
+          if git ls-remote --exit-code --heads https://github.com/serfiraz-j/device-management-api.git feature/device-list >/dev/null; then
+            git clone --quiet --depth 1 --branch feature/device-list https://github.com/serfiraz-j/device-management-api.git "$RUNNER_TEMP/device-api"
           else
             git clone --quiet --depth 1 --branch main https://github.com/serfiraz-j/device-management-api.git "$RUNNER_TEMP/device-api"
           fi
@@ -119,6 +125,18 @@ jobs:
         env:
           API_REPO_DIR: ${{ runner.temp }}/device-api
         run: node --import tsx tests/stage4-acceptance.ts
+      - name: Record live dashboard
+        run: |
+          npm install --prefix /tmp/browser playwright@1.55.1
+          /tmp/browser/node_modules/.bin/playwright install ffmpeg
+          NODE_PATH=/tmp/browser/node_modules node scripts/demo.cjs
+          test "$(curl -fsS http://127.0.0.1:8080/api/fleet/summary | jq .offline)" = 55
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fleet-demo
+          path: /tmp/demo/*.webm
+          if-no-files-found: error
+      - run: docker compose build
       - name: Service logs
         if: always()
         run: |

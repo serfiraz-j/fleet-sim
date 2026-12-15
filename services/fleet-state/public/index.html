@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filo durumu</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div><strong><span>◈</span> Fleet State</strong><small>Operasyon paneli</small></div></header>
+<main>
+<section><div><h1>Filo durumu</h1><p>Bağlantı, pil ve cihaz kayıtları</p></div><small id="time">5 saniyede bir yenilenir</small></section>
+<p role="alert" hidden></p>
+<div id="cards"></div>
+<article>
+<section><h2>Cihazlar <small id="count"></small></h2></section>
+<form role="search">
+<input type="search" aria-label="Seri numarası" placeholder="Seri numarası ara" id="serialNumber">
+<select id="family" aria-label="Aile"><option value="">Tüm aileler</option><option value="ventilator">Ventilatör</option><option value="container">Konteyner</option></select>
+<select id="connection" aria-label="Bağlantı"><option value="">Tüm bağlantılar</option><option value="online">Online</option><option value="offline">Offline</option><option value="unknown">Bilinmiyor</option></select>
+<select id="status" aria-label="Yaşam döngüsü"><option value="">Tüm durumlar</option><option>ACTIVE</option><option>INACTIVE</option><option>MAINTENANCE</option><option>DECOMMISSIONED</option><option value="unregistered">Kayıtsız</option></select>
+<button type="reset">Temizle</button>
+</form>
+<div class="scroll"><table>
+<thead><tr><th>Seri numarası</th><th>İsim</th><th>Aile</th><th>Yaşam döngüsü</th><th>Bağlantı</th><th>Pil</th><th>Son görülme</th></tr></thead>
+<tbody></tbody>
+</table></div>
+<p id="empty" role="status">Filo yükleniyor…</p>
+</article>
+</main></body></html>
