@@ -18,3 +18,110 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+
+
+  acceptance:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: device_management_test
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: stage4_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d device_management_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      PORT: '3000'
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_NAME: device_management_test
+      DB_USER: ci_user
+      DB_PASSWORD: stage4_test_only
+      BROKER_URL: mqtt://127.0.0.1:1883
+      REDIS_URL: redis://127.0.0.1:6379
+      REGISTRY_URL: http://127.0.0.1:3000
+      OFFLINE_AFTER_SECONDS: '3'
+      REGISTRY_SYNC_SECONDS: '3'
+      DROP_PROBABILITY: '0'
+      ALARM_PROBABILITY: '0'
+      BATTERY_DRAIN_PER_TICK: '0.02'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Start MQTT and Redis
+        run: |
+          docker compose up -d emqx redis
+          for i in $(seq 1 60); do
+            if (echo > /dev/tcp/127.0.0.1/1883) >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker compose ps
+      - name: Prepare registry API
+        run: |
+          if git ls-remote --exit-code --heads https://github.com/serfiraz-j/device-management-api.git feature/fleet-state-api >/dev/null; then
+            git clone --quiet --depth 1 --branch feature/fleet-state-api https://github.com/serfiraz-j/device-management-api.git "$RUNNER_TEMP/device-api"
+          else
+            git clone --quiet --depth 1 --branch main https://github.com/serfiraz-j/device-management-api.git "$RUNNER_TEMP/device-api"
+          fi
+          cd "$RUNNER_TEMP/device-api"
+          npm ci
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const { Client } = require('pg');
+          (async () => {
+            const client = new Client({
+              host: process.env.DB_HOST,
+              port: Number(process.env.DB_PORT),
+              database: process.env.DB_NAME,
+              user: process.env.DB_USER,
+              password: process.env.DB_PASSWORD,
+            });
+            await client.connect();
+            try {
+              await client.query(fs.readFileSync('db/schema.sql', 'utf8'));
+            } finally { await client.end(); }
+          })().catch((error) => { console.error(error); process.exitCode = 1; });
+          NODE
+          node src/index.js > /tmp/stage4-api.log 2>&1 &
+          echo $! > /tmp/stage4-api.pid
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/health > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/stage4-api.log
+          exit 1
+      - name: Seed 50 registered devices
+        run: npm run seed -- --devices 50 --profile mixed
+      - name: Run Fleet State and 55 devices
+        run: |
+          node --import tsx services/fleet-state/index.ts > /tmp/stage4-state.log 2>&1 &
+          echo $! > /tmp/stage4-state.pid
+          sleep 2
+          node --import tsx src/index.ts --devices 55 --interval 250 --profile mixed --seed 42 > /tmp/stage4-sim.log 2>&1 &
+          echo $! > /tmp/stage4-sim.pid
+      - name: Verify MQTT, Redis, registry and recovery
+        env:
+          API_REPO_DIR: ${{ runner.temp }}/device-api
+        run: node --import tsx tests/stage4-acceptance.ts
+      - name: Service logs
+        if: always()
+        run: |
+          tail -n 80 /tmp/stage4-state.log || true
+          tail -n 30 /tmp/stage4-api.log || true
+          tail -n 30 /tmp/stage4-api-restarted.log || true
+          tail -n 40 /tmp/stage4-sim.log || true
+          for file in /tmp/stage4-sim.pid /tmp/stage4-state.pid /tmp/stage4-api.pid /tmp/stage4-api-restarted.pid; do
+            if [ -f "$file" ]; then kill -TERM "$(cat "$file")" || true; fi
+          done
+          docker compose down -v || true
