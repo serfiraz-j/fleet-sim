@@ -13,13 +13,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm install
-      - name: Export updated lockfile
-        run: |
-          echo FLEET_LOCK_B64_START
-          base64 -w0 package-lock.json
-          echo
-          echo FLEET_LOCK_B64_END
+      - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
