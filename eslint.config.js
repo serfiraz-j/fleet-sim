@@ -8,6 +8,10 @@ module.exports = defineConfig(
     ignores: ['dist/**', 'node_modules/**'],
   },
   js.configs.recommended,
+  {
+    files: ['services/fleet-state/public/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
   tseslint.configs.recommended,
   {
     files: ['**/*.ts'],

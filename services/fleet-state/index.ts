@@ -1,3 +1,4 @@
+import { startServer } from './http';
 import 'dotenv/config';
 import mqtt from 'mqtt';
 import Redis from 'ioredis';
@@ -24,7 +25,7 @@ async function main(): Promise<void> {
     registrySyncSeconds: positiveSeconds('REGISTRY_SYNC_SECONDS', 30),
   });
 
-  await redis.ping();
+  const server = startServer(redis, registryUrl, positiveSeconds('FLEET_PORT', 8080));
   const client = mqtt.connect(brokerUrl, { reconnectPeriod: 3000, clientId: 'fleet-state-service' });
   client.on('connect', () => {
     client.subscribe(['sim/+/+/telemetry', 'sim/+/+/status'], { qos: 1 }, (error) => {
@@ -45,6 +46,7 @@ async function main(): Promise<void> {
     if (stopping) return;
     stopping = true;
     clearInterval(sweepTimer);
+    server.close();
     await new Promise<void>((resolve) => client.end(true, () => resolve()));
     try {
       await redis.quit();

@@ -47,6 +47,7 @@ export class FleetStateService {
           battery: String(message.battery),
           lastSeen: observedAt,
           lowBattery: String(message.lowBattery),
+          alarmActive: String(message.alarm !== undefined),
           ...(message.alarm === undefined ? {} : { lastAlarm: JSON.stringify(message.alarm) }),
         });
       }

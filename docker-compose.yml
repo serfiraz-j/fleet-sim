@@ -25,5 +25,53 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  fleet-state:
+    build:
+      context: .
+      dockerfile: Dockerfile.fleet-state
+    environment:
+      BROKER_URL: mqtt://emqx:1883
+      REDIS_URL: redis://redis:6379
+      REGISTRY_URL: http://api:3000
+      OFFLINE_AFTER_SECONDS: ${OFFLINE_AFTER_SECONDS:-30}
+      REGISTRY_SYNC_SECONDS: ${REGISTRY_SYNC_SECONDS:-30}
+    networks: [default, biosys-dev]
+    ports:
+      - "127.0.0.1:${FLEET_PORT:-8080}:8080"
+    user: node
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      emqx:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  simulator:
+    build:
+      context: .
+      dockerfile: Dockerfile.simulator
+    networks: [default, biosys-dev]
+    environment:
+      BROKER_URL: mqtt://emqx:1883
+      REGISTRY_URL: http://api:3000
+      PROFILE: mixed
+      DEVICES: ${FLEET_SIZE:-55}
+      INTERVAL_MS: ${INTERVAL_MS:-1000}
+      DROP_PROBABILITY: ${DROP_PROBABILITY:-0.0001}
+      ALARM_PROBABILITY: ${ALARM_PROBABILITY:-0.002}
+      BATTERY_DRAIN_PER_TICK: ${BATTERY_DRAIN_PER_TICK:-0.02}
+      RECONNECT_MS: ${RECONNECT_MS:-3000}
+    user: node
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      emqx:
+        condition: service_healthy
+
 volumes:
   redis_data:
+networks:
+  biosys-dev:
+    external: true
